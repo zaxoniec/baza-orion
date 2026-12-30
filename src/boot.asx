@@ -1,0 +1,77 @@
+; Boot code for the real Atari, lives in $BF00-$BFFF of both window buffers
+	opt	h-
+	org	$bf00
+start	sei
+	cld
+	lda	#0
+	sta	$d40e
+	sta	$d20e
+	sta	$d400
+	tax
+	sta:rne	$d000,x+
+	tax
+	sta	$d208
+	lda	#3
+	sta	$d20f
+	ldx	#loop_end-loop_src-1
+cp	lda	loop_src,x
+	sta	$600,x
+	dex
+	bpl	cp
+	jmp	$600
+loop_src
+w1	lda	$d40b
+	cmp	#124
+	bne	w1
+; keys and joystick 0, sent as the low address byte:
+; bit 0 up 1 down 2 left 3 right 4 START or trigger 5 SELECT 6 OPTION 7 SHIFT; up+down = SPACE, left+right = M
+	lda	$d300
+	eor	#$0f
+	and	#$0f
+	sta	$80
+	lda	$d20f
+	and	#4
+	bne	nokey
+	lda	$d209
+	and	#$3f
+	ldx	#5
+fk	cmp	keys-loop_src+$600,x
+	beq	gotk
+	dex
+	bpl	fk
+	bmi	nokey
+gotk	lda	bits-loop_src+$600,x
+	ora	$80
+	sta	$80
+nokey	lda	$d01f
+	eor	#7
+	and	#7
+	asl	@
+	asl	@
+	asl	@
+	asl	@
+	ora	$80
+	ldx	$d010
+	bne	notrg
+	ora	#$10
+notrg	tax
+	lda	$d20f
+	and	#8
+	bne	nosh
+	txa
+	ora	#$80
+	tax
+nosh
+	sta	$d500,x
+	nop
+	nop
+	nop
+	nop
+	jmp	$8400
+keys	dta	$0e,$0f,$06,$07,$21,$25
+bits	dta	1,2,4,8,3,12
+loop_end
+ini	rts
+	org	$bffa
+	dta	a(start),b(0),b(4),a(ini)
+	end
