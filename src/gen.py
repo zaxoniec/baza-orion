@@ -341,22 +341,6 @@ sh=[]
 for L in range(40):
     for v in range(16): sh.append([200,226,255][v-13] if v>=13 else min(235,round(v/12*235*(.10+.90*(L/39)**.95))))
 o+=f('shade','uint8_t',sh)
-# Codes for the brightness lines. Some XE machines show every 1 bit of a GTIA pixel with the luminance of COLPF1 (P).
-# For P = 0,2..14 list what each code really looks like and mix neighbouring levels by dithering. Row 8: a normal GTIA.
-tone=[]
-for k in range(9):
-    P=k*2; lv=[]
-    for v in range(16):
-        n=bin(v).count('1'); lv.append(((v*(4-n)+P*n)/4 if k<8 else v, (n*(4-n)/16*(v-P)**2) if k<8 else 0, v))
-    keep=[]
-    for b,t,v in sorted(lv,key=lambda q:q[1]):                              # calm patterns first
-        if all(abs(b-q[0])>=.45 for q in keep): keep.append((b,t,v))
-    keep.sort(); keep[0]=(0,0,0) if keep[0][0]<.5 else keep[0]
-    for i in range(64):
-        T=(i*4+2)/255*15; j=max([q for q in range(len(keep)) if keep[q][0]<=T] or [0])
-        if j==len(keep)-1: tone+=[keep[j][2],keep[j][2],0]
-        else: tone+=[keep[j][2],keep[j+1][2],int(round(16*(T-keep[j][0])/(keep[j+1][0]-keep[j][0])))]
-o+=f('tone','uint8_t',tone)
 o+="static const uint8_t spr[%d][1024]={\n"%len(spr)+",\n".join("{"+",".join(str(int(a[y,x])) for x in range(32) for y in range(32))+"}" for a in spr)+"};\n"
 o+=f('gun','uint8_t',[int(v) for v in g.flatten()])
 font={'A':'7E1111117E','B':'7F49494936','C':'3E41414122','D':'7F4141221C','E':'7F49494941','F':'7F09090901','G':'3E4149497A','H':'7F0808087F','I':'00417F4100','J':'2040413F01','K':'7F08142241','L':'7F40404040','M':'7F020C027F',

@@ -67,7 +67,7 @@ nosh
 	nop
 	nop
 	nop
-	jmp	$8100
+	jmp	$8400
 keys	dta	$0e,$0f,$06,$07,$21,$25
 bits	dta	1,2,4,8,3,12
 loop_end

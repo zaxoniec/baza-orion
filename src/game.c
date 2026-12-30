@@ -184,11 +184,6 @@ static void big(const char*s,int x,int y,int sx,int sy,int l,int h,int metal){
 static void dim(int y0,int y1,int k){ for(int y=y0;y<y1;y++) for(int c=0;c<W;c++) L[y][c]=(L[y][c]*k)>>3; }
 
 /* ---- display program: display list and kernel in the window ---- */
-#define PMEAN 90
-#define PMAX 50
-#define PADD 0
-#define HDIV 20
-#define HMAX 8
 #define TXT 0x3E00
 #define MARK 0x3E3F
 static uint16_t row_adr(int l){ return 0x1000+l*48+(l/85)*16; }              /* never crosses 4K */
@@ -197,41 +192,32 @@ static void k3(int o,int a){ *K++=o; *K++=a; *K++=a>>8; }
 static void ki(int o,int v){ *K++=o; *K++=v; }
 static void build(uint8_t *w,int sw){                                        /* sw: hue line above the bright line */
   uint8_t *d=w;
-  for(int i=0;i<H*2;i++){ int a=0x8000+row_adr(i); if(i%85) *d++=0x0F; else { *d++=0x4F; *d++=a; *d++=a>>8; } }
+  for(int i=0;i<H*2;i++){ int a=0x8000+row_adr(i); *d++=0x4F; *d++=a; *d++=a>>8; }
   *d++=0x10; *d++=0x42; *d++=(0x8000+TXT)&255; *d++=(0x8000+TXT)>>8; *d++=0x41; *d++=0; *d++=0x80;
-  K=w+0x100;
+  K=w+0x400;
   ki(0xA9,0x00); k3(0x8D,0xD402); ki(0xA9,0x80); k3(0x8D,0xD403);
   ki(0xA9,0xE0); k3(0x8D,0xD409); ki(0xA9,0x02); k3(0x8D,0xD401);
   ki(0xA9,0x00); k3(0x8D,0xD018); k3(0x8D,0xD01A); ki(0xA9,0x0C); k3(0x8D,0xD017);
   pokey_ofs=K-w; for(int i=0;i<9;i++){ ki(0xA9,0); k3(0x8D,0xD200+i); }
   ki(0xA9,0x23); k3(0x8D,0xD400); ki(0xA2,0x00); ki(0xA0,0xC0);
   k3(0xAD,0xD40B); ki(0xC9,3); ki(0xD0,0xF9); k3(0x8D,0xD40A); k3(0x8D,0xD40A);
-  line_ofs=K-w;                                                              /* 30 bytes per picture row: 14 hue line, 16 bright line */
+  line_ofs=K-w;                                                              /* every line is 11 bytes */
   for(int i=0;i<H*2;i++){
-    if((i^sw)&1){ k3(0x8C,0xD01B); ki(0xA9,0x06); k3(0x8D,0xD01A); k3(0x8D,0xD017); }                  /* hue line    */
-    else        { ki(0xA9,0x40); k3(0x8D,0xD01B); k3(0x8E,0xD01A); ki(0xA9,0x08); k3(0x8D,0xD017); }   /* bright line */
+    if((i^sw)&1){ k3(0x8C,0xD01B); ki(0xA9,0x06); k3(0x8D,0xD01A); }         /* hue line    */
+    else        { ki(0xA9,0x40); k3(0x8D,0xD01B); k3(0x8E,0xD01A); }         /* bright line */
     k3(0x8D,0xD40A); }
-  k3(0x8E,0xD01B); k3(0x8E,0xD01A); ki(0xA9,0x0C); k3(0x8D,0xD017); k3(0x4C,0x0600);
+  k3(0x8E,0xD01B); k3(0x8E,0xD01A); k3(0x4C,0x0600);
   w[MARK]=sw; }
 void game_window_init(uint8_t *w){ build(w,0); }
 
-/* COLPF1 should not matter in GTIA modes, but on some XE machines every 1 bit of a pixel is shown with its luminance.
-   So it is set on every line: on hue lines to the luminance of the line, on bright lines to a value that suits the row,
-   and the pixel codes are chosen for what they really look like (table tone). xe=0: codes for a normal GTIA. */
-static int xe=1;                                                             /* chosen on the title screen */
 static void FAST(output)(uint8_t *w,int sw){
   for(int y=0;y<H;y++){
-    uint8_t *pl=w+row_adr(2*y+sw)+2, *ph=w+row_adr(2*y+1-sw)+2; const uint8_t *di=dith[y&3], *l=L[y], *h=U[y]; int sum=0, top=0;
-    for(int x=0;x<W;x+=2){ int a=l[x]; sum+=a; if(a>top) top=a; }
-    int p=(PMEAN*(sum/(W/2))+PMAX*top+PADD)>>12; if(p>7) p=7; if(p<0) p=0;
-    const uint8_t *tn=&tone[(xe?p:8)*192];
+    uint8_t *pl=w+row_adr(2*y+sw)+2, *ph=w+row_adr(2*y+1-sw)+2; const uint8_t *di=dith[y&3], *l=L[y], *h=U[y]; int sum=0;
     for(int x=0;x<W;x+=2){
-      int a=l[x], b=l[x+1], da=di[x&3], db=di[(x+1)&3];
-      const uint8_t *s=tn+(a>>2)*3, *t=tn+(b>>2)*3;
-      *pl++=s[s[2]>da]<<4|t[t[2]>db];
+      int a=l[x], b=l[x+1], da=di[x&3], db=di[(x+1)&3]; sum+=a;
+      *pl++=((a*15+da*16)>>8)<<4|((b*15+db*16)>>8);
       *ph++=(a>4+da*2?h[x]:0)<<4|(b>4+db*2?h[x+1]:0); }
-    int hl=(sum/(W/2))/HDIV; if(hl<2) hl=2; if(hl>HMAX) hl=HMAX;
-    uint8_t *k=w+line_ofs+y*30; if(sw){ k[4]=hl&14; k[14+9]=p*2; } else { k[16+4]=hl&14; k[9]=p*2; } } }
+    int hl=(sum/(W/2))/22; if(hl<2) hl=2; if(hl>8) hl=8; w[line_ofs+(2*y+1-sw)*11+4]=hl&14; } }
 
 /* ---- sound ---- */
 enum { S_NONE, S_SHOT, S_BOOM, S_TAKE, S_CARD, S_DENY, S_EMPTY, S_WIN, S_HURT };
@@ -407,7 +393,6 @@ void FAST(game_frame)(uint8_t *w,uint32_t vbl,uint8_t kb,int fps){
   if(G.mode==MENU){ G.time+=dt; ang+=dt*2; int lev=G.level;
     if(hit&1&&sel>0){ sel--; play(S_TAKE); } if(hit&2&&sel<2){ sel++; play(S_TAKE); }
     if(hit&4) lev=(lev+NLEVELS-1)%NLEVELS; if(hit&8) lev=(lev+1)%NLEVELS; if(lev!=G.level){ backdrop(lev); play(S_TAKE); }
-    if(hit&0x20){ xe^=1; play(S_TAKE); }                                     /* SELECT: kind of GTIA */
     if(sfxt) sfxt-=sfxt<dt?sfxt:dt;
     if(hit&0x10){ begin(G.level,sel,0,0); play(S_CARD); held=1; } start=1; }
   else if(G.mode!=PLAY){ G.time+=dt; if(!demo&&G.score>record) record=G.score;
@@ -488,7 +473,7 @@ void FAST(game_frame)(uint8_t *w,uint32_t vbl,uint8_t kb,int fps){
   uint8_t *t=w+TXT+4; memset(t,0,44);
   if(G.mode==WON&&(G.time/150)&1){ text(t,"ROBOTY   /   CELNOSC    %  PUNKTY       "); int a=G.shots?G.hits*100/G.shots:0;
     num(t+6,G.kills); digits(t+10,LV->nb,2); num(t+21,a); digits(t+34,G.score,5); }
-  else if(G.mode==MENU){ switch((G.time/200)%5){ case 3: text(t+2,xe?"SELECT - OBRAZ: XE":"SELECT - OBRAZ: ZWYKLY"); break; case 0: text(t,"GORA/DOL-POZIOM TRUDNOSCI  SPACJA-START"); break; case 1: text(t+3,"LEWO/PRAWO - WYBOR SEKTORA"); break;
+  else if(G.mode==MENU){ switch((G.time/200)%4){ case 0: text(t,"GORA/DOL-POZIOM TRUDNOSCI  SPACJA-START"); break; case 1: text(t+3,"LEWO/PRAWO - WYBOR SEKTORA"); break;
     case 2: text(t+1,"SPACJA-STRZAL M-MAPA SELECT/OPTION-BOK"); break; default: text(t+1,"REKORD        SELECT+OPTION - DO MENU"); digits(t+8,record,5); } }
   else if(G.mode==END){ text(t,"BAZA ORION OCALONA      PUNKTY"); digits(t+31,G.score,5); }
   else if(G.mode==WON){ text(t,"SEKTOR UKONCZONY  CZAS   :    DYSKI  /8 "); int s=G.total/50; t[23]=16+s/60/10; if(s/60<10) t[23]=0; t[24]=16+s/60%10; t[26]=16+s%60/10; t[27]=16+s%60%10; t[36]=16+G.disks; }

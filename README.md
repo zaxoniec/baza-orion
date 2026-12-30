@@ -25,16 +25,10 @@ Gra zastępuje firmware cartridge'a. Aby wrócić do poprzedniego, wgraj jego pl
 | SHIFT | do przodu, także podczas skrętu |
 | SPACJA lub START | strzał, start gry |
 | SELECT / OPTION | krok w lewo / w prawo |
-| SELECT na ekranie tytułowym | rodzaj obrazu: XE / ZWYKŁY |
 | M | mapa, liczba klatek i punkty |
 | SELECT + OPTION (pół sekundy) | powrót do ekranu tytułowego |
 
 Joystick w porcie 1 też działa. Bez klawiszy po chwili rusza demo.
-
-## Obraz: XE czy ZWYKŁY
-
-Niektóre Atari XE pokazują w trybach GTIA każdy bit 1 punktu z jasnością rejestru COLPF1. Obraz jest wtedy blady i w jasne paski.
-W ustawieniu **XE** (domyślnym) gra dobiera kody punktów do takiego układu. Na innych komputerach lepszy może być obraz **ZWYKŁY**.
 
 ## Cel gry
 

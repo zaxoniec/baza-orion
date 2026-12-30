@@ -11,7 +11,8 @@ set_target_properties(pico_standard_link PROPERTIES INTERFACE_SOURCES "${LINKSRC
 add_executable(orion main.c game.c data.S)
 target_include_directories(orion PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 target_compile_options(orion PRIVATE -O3)
-set_source_files_properties(data.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_LIST_DIR}")
+set_source_files_properties(data.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_LIST_DIR}"
+  OBJECT_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/boot.bin")
 target_compile_definitions(orion PRIVATE PICO_FLASH_SIZE_BYTES=16777216)
 target_link_libraries(orion pico_stdlib pico_multicore hardware_vreg hardware_sync)
 pico_enable_stdio_uart(orion 0)

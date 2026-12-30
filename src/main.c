@@ -86,7 +86,6 @@ int main(void){
 
   game_window_init(win[0]); game_window_init(win[1]);
   memcpy(win[0]+0x3F00,numen_boot,256); memcpy(win[1]+0x3F00,numen_boot,256);
-  win[0][0x100]=0x4C; win[0][0x101]=0x00; win[0][0x102]=0x06;               /* JMP $0600: nothing to show yet */
   front=win[0];
 
   vreg_set_voltage(VREG_VOLTAGE_1_20); busy_wait_us(200);
