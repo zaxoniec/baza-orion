@@ -51,6 +51,10 @@ make -C build
 - `src/boot.asx` – kod dla Atari (xasm); wynik to `boot.bin`
 - `src/crt0_fast.S` – szybki start, żeby Atari znalazło cartridge od razu po włączeniu
 
+## Raytracer
+
+W folderze [`raytracer`](raytracer) jest osobne demo na ten sam sprzęt: kule z odbiciami i cieniami liczone na żywo.
+
 ## Podziękowania
 
 - Obsługa szyny i układ wyprowadzeń według [A8PicoCart](https://github.com/robinhedwards/A8PicoCart) Robina Edwardsa.

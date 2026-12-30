@@ -2,3 +2,5 @@ build/
 src/build/
 src/tex.png
 src/spr.png
+build-raytracer/
+raytracer/src/build/
